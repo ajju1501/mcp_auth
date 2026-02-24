@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant CLI as Gemini CLI (User)
+    participant Server as Your MCP Server
+    participant Scalekit as Scalekit (Auth Server)
+    participant LR as LoginRadius API
+
+    Note over CLI, Scalekit: 1. Discovery & Registration
+    CLI->>Server: GET /.well-known/oauth-protected-resource
+    Server-->>CLI: Returns Metdata (Scalekit URL, Scopes required)
+    
+    CLI->>Scalekit: Dynamic Registration (Registers temporary Client ID)
+    Scalekit-->>CLI: Returns Temporary Client ID
+
+    Note over CLI, Scalekit: 2. OAuth Authentication Flow
+    CLI->>Scalekit: Open Browser for Login (with Client ID)
+    Scalekit-->>CLI: User authenticates (Browser redirects with Code)
+    CLI->>Scalekit: Exchanges Code for Access Token
+    Scalekit-->>CLI: Returns Access Token (JWT)
+
+    Note over CLI, LR: 3. Authenticated Tool Execution
+    CLI->>Server: Request to use tool (e.g., list_organizations) + Bearer Token
+    Server->>Scalekit: Validate Token Signature & Audience
+    Scalekit-->>Server: Token is Valid (Extract Scopes/Context)
+    
+    rect rgb(0, 0, 0, 0.1)
+    Note over Server: Check Scopes<br/>(Requires 'mcp:read' or 'mcp:write')
+    end
+    
+    Server->>LR: Calls LoginRadius API endpoint (Using Backend API Key from .env)
+    LR-->>Server: Returns LoginRadius Data
+    Server-->>CLI: Returns Tool Result (JSON)
